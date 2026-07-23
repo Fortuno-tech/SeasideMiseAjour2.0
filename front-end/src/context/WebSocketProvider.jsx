@@ -1,81 +1,73 @@
-import { createContext, useEffect, useState, useRef, useContext } from "react";
+﻿/* eslint-disable react-refresh/only-export-components */
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import AuthContext from "./AuthProvider";
-import {
-  connectWebSocket,
-  disconnectWebSocket,
-  subscribeToTopic,
-  isWebSocketConnected,
-} from "../services/websocket";
+import websocketService from "../services/websocketService";
 
-const WebSocketContext = createContext({});
+export const WebSocketContext = createContext(null);
+
+const initialState = {
+  connected: false,
+  isConnected: false,
+  connecting: false,
+  reconnecting: false,
+  error: null,
+};
 
 export const WebSocketProvider = ({ children }) => {
   const { auth } = useContext(AuthContext);
-  const [isConnected, setIsConnected] = useState(false);
-  const subscriptionsRef = useRef({});
+  const [connectionState, setConnectionState] = useState(initialState);
 
-  // Connexion WebSocket au démarrage de l'app et reconnexion si token change
   useEffect(() => {
-    if (!auth?.accessToken) {
-      // Déconnexion si pas d'authentification
-      if (isWebSocketConnected()) {
-        disconnectWebSocket();
-        setIsConnected(false);
-      }
+    const unsubscribeState = websocketService.onStateChange((state) => {
+      setConnectionState({
+        connected: state.connected,
+        isConnected: state.connected,
+        connecting: state.connecting,
+        reconnecting: state.reconnecting,
+        error: state.error,
+      });
+    });
+
+    return unsubscribeState;
+  }, []);
+
+  useEffect(() => {
+    const token = auth?.accessToken;
+
+    if (!token) {
+      websocketService.disconnect();
       return;
     }
 
-    // Connexion WebSocket
-    connectWebSocket(
-      auth.accessToken,
-      () => {
-        setIsConnected(true);
-      },
-      (error) => {
-        console.error("Erreur WebSocket:", error);
-        setIsConnected(false);
-      }
-    );
-
-    return () => {
-      // Cleanup: garder la connexion active jusqu'à logout
-    };
+    websocketService.connect(token);
   }, [auth?.accessToken]);
 
-  // Fonction pour s'abonner à un topic
-  const subscribe = (topic, callback) => {
-    if (!isConnected) {
-      console.warn("WebSocket non connecté");
-      return null;
-    }
+  useEffect(() => {
+    return () => {
+      websocketService.disconnect();
+    };
+  }, []);
 
-    const subscription = subscribeToTopic(topic, callback);
-    if (subscription) {
-      subscriptionsRef.current[topic] = subscription;
-    }
-    return subscription;
-  };
+  const subscribe = useCallback((topic, callback) => {
+    return websocketService.subscribe(topic, callback);
+  }, []);
 
-  // Fonction pour se désabonner
-  const unsubscribe = (topic) => {
-    const subscription = subscriptionsRef.current[topic];
-    if (subscription) {
-      subscription.unsubscribe();
-      delete subscriptionsRef.current[topic];
-    }
-  };
+  const unsubscribe = useCallback((topic) => {
+    websocketService.unsubscribe(topic);
+  }, []);
 
-  return (
-    <WebSocketContext.Provider
-      value={{
-        isConnected,
-        subscribe,
-        unsubscribe,
-      }}
-    >
-      {children}
-    </WebSocketContext.Provider>
+  const value = useMemo(
+    () => ({
+      ...connectionState,
+      subscribe,
+      unsubscribe,
+      connect: (token) => websocketService.connect(token),
+      disconnect: () => websocketService.disconnect(),
+    }),
+    [connectionState, subscribe, unsubscribe]
   );
+
+  return <WebSocketContext.Provider value={value}>{children}</WebSocketContext.Provider>;
 };
 
 export default WebSocketContext;
