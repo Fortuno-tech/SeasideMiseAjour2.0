@@ -2,7 +2,7 @@ import { useState, useContext, useEffect } from "react";
 import './login.css'
 import axiosInstance from "../api/axios";
 import AuthContext from "../context/AuthProvider";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { APP_NAME } from "../config/config";
 
 const Login = () => {
@@ -105,6 +105,10 @@ const Login = () => {
 
           <button type="submit" className="login-button">Se connecter</button>
         </form>
+
+        <div style={{ marginTop: "24px", textAlign: "center", fontSize: "13px", color: "var(--color-muted)" }}>
+          Pas encore de compte ? <Link to="/verify-email" style={{ color: "var(--color-primary)", textDecoration: "none", fontWeight: "500" }}>S'inscrire</Link>
+        </div>
       </div>
     </div>
   );

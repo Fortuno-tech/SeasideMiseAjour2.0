@@ -7,6 +7,8 @@ import ProtectedRoutes from './utils/ProtectedRoutes'
 import NotFoundPage from './screens/NotFoundPage'
 import EventDetails from './screens/EventDetails'
 import Admin from './screens/Admin'
+import VerifyEmail from './pages/VerifyEmail'
+import Register from './pages/Register'
 
 function App() {
 
@@ -15,6 +17,8 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route element={<Login/>} path='/login'/>
+          <Route element={<VerifyEmail/>} path='/verify-email'/>
+          <Route element={<Register/>} path='/register'/>
           <Route element={<ProtectedRoutes/>}>
             <Route element={<Dashboard/>} path='/'/>
             <Route element={<Dashboard/>} path='/dashboard'/>
