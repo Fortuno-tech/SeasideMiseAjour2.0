@@ -4,7 +4,7 @@ import SockJS from "sockjs-client/dist/sockjs";
 let stompClient = null;
 
 const getWebSocketUrl = () => {
-  return "https://seasidemiseajour2-0.onrender.com/api/ws";
+  return import.meta.env.VITE_WS_URL || "http://localhost:8080/api/ws";
 };
 
 export const connectWebSocket = (token, onConnect, onError) => {
