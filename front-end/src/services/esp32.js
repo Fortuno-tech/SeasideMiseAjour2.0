@@ -1,5 +1,10 @@
 import axiosInstance from "../api/axios";
 
+const fetchMasters = async () => {
+  const response = await axiosInstance.get("/esp32/masters");
+  return response.data;
+};
+
 const registerMaster = async (master) => {
   const response = await axiosInstance.post("/esp32/masters", {
     adresseMac: master.adresseMac,
@@ -18,4 +23,4 @@ const sendConfig = async (masterId) => {
   return axiosInstance.post(`/esp32/masters/${masterId}/config/envoyer`);
 };
 
-export { registerMaster, associateSlave, sendConfig };
+export { fetchMasters, registerMaster, associateSlave, sendConfig };

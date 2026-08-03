@@ -9,7 +9,7 @@ import AuthContext from "../context/AuthProvider";
 import Combobox from "../components/Combobox";
 import { fetchUsers, registerUser, updateUser as updateUserService, deleteUser as deleteUserService } from "../services/users";
 import { fetchEvents as fetchAdminEvents, createEvent, updateEvent, deleteEvent as deleteEventService, activateEvent, deactivateEvent } from "../services/events";
-import { registerMaster, associateSlave, sendConfig } from "../services/esp32";
+import { fetchMasters, registerMaster, associateSlave, sendConfig } from "../services/esp32";
 
 function formatPrice(n) {
   return new Intl.NumberFormat("fr-FR").format(Number(n) || 0) + " Ar";
@@ -300,6 +300,8 @@ const DevicesSection = () => {
   const [form, setForm] = useState({ adresseMac: "", nom: "", evenementId: "" });
   const [slaveForm, setSlaveForm] = useState({ masterId: "", slaveId: "", nom: "", categorieId: "" });
   const [masters, setMasters] = useState([]);
+  const [mastersLoading, setMastersLoading] = useState(true);
+  const [mastersError, setMastersError] = useState("");
   const [events, setEvents] = useState([]);
   const [eventLoading, setEventLoading] = useState(true);
   const [eventError, setEventError] = useState("");
@@ -324,6 +326,22 @@ const DevicesSection = () => {
     };
 
     loadEvents();
+
+    const loadMasters = async () => {
+      setMastersLoading(true);
+      setMastersError("");
+      try {
+        const data = await fetchMasters();
+        setMasters(Array.isArray(data) ? data : []);
+      } catch (err) {
+        console.error("Error fetching ESP32 masters:", err);
+        setMastersError("Impossible de charger la liste des masters ESP32.");
+      } finally {
+        setMastersLoading(false);
+      }
+    };
+
+    loadMasters();
   }, []);
 
   const update = (field) => (e) => {
@@ -479,9 +497,11 @@ const DevicesSection = () => {
             value={slaveForm.masterId}
             options={masterOptions}
             onChange={updateSlave("masterId")}
-            placeholder={masterOptions.length > 0 ? "Sélectionner un master" : "Aucun master disponible"}
-            disabled={masterOptions.length === 0}
+            placeholder={mastersLoading ? "Chargement des masters..." : masterOptions.length > 0 ? "Sélectionner un master" : "Aucun master disponible"}
+            disabled={mastersLoading || masterOptions.length === 0}
+            loading={mastersLoading}
             required
+            error={mastersError}
             emptyText="Enregistrez d’abord un master pour pouvoir l’associer."
           />
           <div className="modal-field">
@@ -531,6 +551,8 @@ const DevicesSection = () => {
           </button>
         </div>
       </form>
+
+      {mastersError && <p className="modal-error">{mastersError}</p>}
 
       {masters.length > 0 && (
         <div className="admin-table-wrap" style={{ marginTop: "1rem" }}>
