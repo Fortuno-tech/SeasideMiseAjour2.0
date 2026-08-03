@@ -1,6 +1,7 @@
 package com.seaside.seaside_api.entity;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -60,6 +61,9 @@ public class Categorie {
     @Column(name = "capacite", nullable = false)
     private Integer capacite = 0;
 
+    @Column(name = "couleur", length = 50)
+    private String couleur;
+
     @Column(name = "est_actif", nullable = false)
     @Builder.Default
     private Boolean estActif = true;
@@ -69,7 +73,6 @@ public class Categorie {
     private List<Entree> entrees;
 
     // Methodes calcules
-    @JsonIgnore
     public Integer getNombreEntrees() {
         if (entrees == null)
             return 0;
@@ -78,7 +81,6 @@ public class Categorie {
                 .sum();
     }
 
-    @JsonIgnore
     public BigDecimal getRevenuCategorie() {
         return prix.multiply(BigDecimal.valueOf(getNombreEntrees()));
     }
@@ -87,4 +89,9 @@ public class Categorie {
     public Boolean estComplete() {
         return getNombreEntrees() >= capacite;
     }
+
+    @OneToMany(mappedBy = "category")
+    @JsonIgnore
+    @Builder.Default
+    private List<Esp32Master> masters = new ArrayList<>();
 }
