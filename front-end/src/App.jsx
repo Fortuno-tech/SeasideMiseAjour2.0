@@ -9,6 +9,8 @@ import EventDetails from './screens/EventDetails'
 import Admin from './screens/Admin'
 import VerifyEmail from './pages/VerifyEmail'
 import Register from './pages/Register'
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
 
 function App() {
 
@@ -19,6 +21,8 @@ function App() {
           <Route element={<Login/>} path='/login'/>
           <Route element={<VerifyEmail/>} path='/verify-email'/>
           <Route element={<Register/>} path='/register'/>
+          <Route element={<ForgotPassword/>} path='/forgot-password'/>
+          <Route element={<ResetPassword/>} path='/reset-password'/>
           <Route element={<ProtectedRoutes/>}>
             <Route element={<Dashboard/>} path='/'/>
             <Route element={<Dashboard/>} path='/dashboard'/>

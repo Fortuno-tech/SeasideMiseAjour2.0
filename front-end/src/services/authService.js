@@ -50,6 +50,35 @@ const authService = {
     const response = await axiosInstance.post("/auth/register", payload);
     return response.data;
   },
+
+  /**
+   * Demander l'envoi d'un lien de reinitialisation de mot de passe.
+   * Endpoint : POST /auth/forgot-password
+   * @param {string} email - L'adresse e-mail du compte a reinitialiser.
+   * @returns {Promise<object>} La reponse du serveur.
+   */
+  forgotPassword: async (email) => {
+    const response = await axiosInstance.post("/auth/forgot-password", { email });
+    return response.data;
+  },
+
+  /**
+   * Reinitialiser le mot de passe avec le token recu par e-mail.
+   * Endpoint : POST /auth/reset-password
+   * @param {object} resetData - Les donnees de reinitialisation.
+   * @param {string} resetData.token - Le token de reinitialisation.
+   * @param {string} resetData.nouveauMotDePasse - Le nouveau mot de passe.
+   * @param {string} resetData.confirmation - La confirmation du nouveau mot de passe.
+   * @returns {Promise<object>} La reponse du serveur.
+   */
+  resetPassword: async ({ token, nouveauMotDePasse, confirmation }) => {
+    const response = await axiosInstance.post("/auth/reset-password", {
+      token,
+      nouveauMotDePasse,
+      confirmation,
+    });
+    return response.data;
+  },
 };
 
 export default authService;

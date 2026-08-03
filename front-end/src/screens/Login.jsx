@@ -103,6 +103,10 @@ const Login = () => {
             />
           </div>
 
+          <div style={{ textAlign: "right", marginTop: "-8px" }}>
+            <Link to="/forgot-password" style={{ color: "var(--color-primary)", textDecoration: "none", fontSize: "13px", fontWeight: "500" }}>Mot de passe oublié ?</Link>
+          </div>
+
           <button type="submit" className="login-button">Se connecter</button>
         </form>
 
