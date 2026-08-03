@@ -9,7 +9,7 @@ import AuthContext from "../context/AuthProvider";
 import Combobox from "../components/Combobox";
 import { fetchUsers, registerUser, updateUser as updateUserService, deleteUser as deleteUserService } from "../services/users";
 import { fetchEvents as fetchAdminEvents, createEvent, updateEvent, deleteEvent as deleteEventService, activateEvent, deactivateEvent } from "../services/events";
-import { fetchMasters, registerMaster, associateSlave, sendConfig } from "../services/esp32";
+import { fetchMasters, fetchMasterSlaves, fetchSlaveHistory, registerMaster, associateSlave, sendConfig } from "../services/esp32";
 
 function formatPrice(n) {
   return new Intl.NumberFormat("fr-FR").format(Number(n) || 0) + " Ar";
@@ -307,6 +307,14 @@ const DevicesSection = () => {
   const [eventError, setEventError] = useState("");
   const [assocError, setAssocError] = useState("");
   const [assocSuccess, setAssocSuccess] = useState("");
+  const [selectedMasterId, setSelectedMasterId] = useState("");
+  const [slaves, setSlaves] = useState([]);
+  const [slavesLoading, setSlavesLoading] = useState(false);
+  const [slavesError, setSlavesError] = useState("");
+  const [selectedSlave, setSelectedSlave] = useState(null);
+  const [slaveHistory, setSlaveHistory] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -344,6 +352,32 @@ const DevicesSection = () => {
     loadMasters();
   }, []);
 
+  const loadSlaves = async (masterId) => {
+    if (!masterId) {
+      setSlaves([]);
+      return;
+    }
+
+    setSlavesLoading(true);
+    setSlavesError("");
+    try {
+      const data = await fetchMasterSlaves(masterId);
+      setSlaves(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error("Error fetching ESP32 slaves:", err);
+      setSlavesError("Impossible de charger les slaves de ce master.");
+    } finally {
+      setSlavesLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    setSelectedSlave(null);
+    setSlaveHistory([]);
+    setHistoryError("");
+    loadSlaves(selectedMasterId);
+  }, [selectedMasterId]);
+
   const update = (field) => (e) => {
     setForm((current) => ({ ...current, [field]: e.target.value }));
     setError("");
@@ -369,6 +403,7 @@ const DevicesSection = () => {
     value: master.id,
     label: master.nom ? `${master.nom} — ${master.adresseMac}` : master.adresseMac,
   }));
+  const selectedMaster = masters.find((master) => String(master.id) === String(selectedMasterId)) || null;
 
   useEffect(() => {
     setSlaveForm((current) => ({
@@ -413,6 +448,23 @@ const DevicesSection = () => {
     }
   };
 
+  const handleSelectSlave = async (slave) => {
+    setSelectedSlave(slave);
+    setSlaveHistory([]);
+    setHistoryError("");
+    setHistoryLoading(true);
+
+    try {
+      const data = await fetchSlaveHistory(slave.id);
+      setSlaveHistory(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error("Error fetching slave battery history:", err);
+      setHistoryError("Impossible de charger l'historique de ce slave.");
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
   const handleAssociateSlave = async (e) => {
     e.preventDefault();
     setAssocError("");
@@ -429,6 +481,9 @@ const DevicesSection = () => {
         categorieId: slaveForm.categorieId.trim(),
       });
       setAssocSuccess("Slave associé avec succès.");
+      if (selectedMasterId === slaveForm.masterId.trim()) {
+        await loadSlaves(slaveForm.masterId.trim());
+      }
       setSlaveForm({ masterId: "", slaveId: "", nom: "", categorieId: "" });
     } catch (err) {
       setAssocError(err?.response?.data?.message || err?.message || "Impossible d'associer le slave.");
@@ -572,18 +627,186 @@ const DevicesSection = () => {
                   <td>{master.adresseMac}</td>
                   <td>{master.nom || "-"}</td>
                   <td>
-                    <button
-                      type="button"
-                      className="admin-link-button"
-                      onClick={() => handleSendConfig(master.id)}
-                    >
-                      Envoyer config
-                    </button>
+                    <div className="admin-row-actions">
+                      <button
+                        type="button"
+                        className="admin-link-button"
+                        onClick={() => setSelectedMasterId(master.id)}
+                      >
+                        Voir slaves
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-link-button"
+                        onClick={() => handleSendConfig(master.id)}
+                      >
+                        Envoyer config
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {selectedMasterId && selectedMaster && (
+        <div className="admin-table-wrap" style={{ marginTop: "1rem" }}>
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th colSpan={2}>Configuration du master sélectionné</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Information">Nom</td>
+                <td data-label="Valeur">{selectedMaster.nom || "-"}</td>
+              </tr>
+              <tr>
+                <td data-label="Information">Adresse MAC</td>
+                <td data-label="Valeur">{selectedMaster.adresseMac || selectedMaster.macAddress || "-"}</td>
+              </tr>
+              <tr>
+                <td data-label="Information">État</td>
+                <td data-label="Valeur">
+                  <span className={selectedMaster.connected ? "status-pill status-on" : "status-pill status-off"}>
+                    {selectedMaster.connected ? "Connecté" : "Déconnecté"}
+                  </span>
+                </td>
+              </tr>
+              <tr>
+                <td data-label="Information">Batterie</td>
+                <td data-label="Valeur">
+                  {selectedMaster.batteryLevel == null ? "-" : `${selectedMaster.batteryLevel}%`}
+                </td>
+              </tr>
+              <tr>
+                <td data-label="Information">Dernière activité</td>
+                <td data-label="Valeur">
+                  {selectedMaster.lastSeen ? new Date(selectedMaster.lastSeen).toLocaleString("fr-FR") : "-"}
+                </td>
+              </tr>
+              <tr>
+                <td data-label="Information">Catégorie</td>
+                <td data-label="Valeur">{selectedMaster.categorieNom || "-"}</td>
+              </tr>
+              <tr>
+                <td data-label="Information">Nombre de slaves</td>
+                <td data-label="Valeur">{selectedMaster.nombreSlaves ?? "-"}</td>
+              </tr>
+              <tr>
+                <td data-label="Information">Slaves connectés</td>
+                <td data-label="Valeur">{selectedMaster.nombreSlavesConnectes ?? "-"}</td>
+              </tr>
+              <tr>
+                <td data-label="Information">Configuration</td>
+                <td data-label="Valeur">
+                  <button
+                    type="button"
+                    className="admin-link-button"
+                    onClick={() => handleSendConfig(selectedMaster.id)}
+                  >
+                    Envoyer config
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {selectedMasterId && (
+        <div className="admin-table-wrap" style={{ marginTop: "1rem" }}>
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>Slave</th>
+                <th>MAC</th>
+                <th>Batterie</th>
+                <th>Connecté</th>
+                <th>Dernière activité</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {slavesLoading ? (
+                <tr>
+                  <td colSpan={6} className="admin-table-empty">Chargement des slaves...</td>
+                </tr>
+              ) : slaves.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="admin-table-empty">Aucun slave configuré pour ce master.</td>
+                </tr>
+              ) : (
+                slaves.map((slave) => (
+                  <tr key={slave.id}>
+                    <td data-label="Slave">{slave.nom || slave.slaveId || `Slave ${slave.slaveNumber}`}</td>
+                    <td data-label="MAC">{slave.macAddress || "-"}</td>
+                    <td data-label="Batterie">{slave.batteryLevel ?? "-"}%</td>
+                    <td data-label="Connecté">
+                      <span className={slave.connecte ? "status-pill status-on" : "status-pill status-off"}>
+                        {slave.connecte ? "Oui" : "Non"}
+                      </span>
+                    </td>
+                    <td data-label="Dernière activité">
+                      {slave.lastSeen ? new Date(slave.lastSeen).toLocaleString("fr-FR") : "-"}
+                    </td>
+                    <td data-label="Actions">
+                      <button
+                        type="button"
+                        className="admin-link-button"
+                        onClick={() => handleSelectSlave(slave)}
+                      >
+                        Historique
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+          {slavesError && <p className="modal-error">{slavesError}</p>}
+        </div>
+      )}
+
+      {selectedSlave && (
+        <div className="admin-table-wrap" style={{ marginTop: "1rem" }}>
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th colSpan={4}>Historique batterie - {selectedSlave.nom || selectedSlave.slaveId || `Slave ${selectedSlave.slaveNumber}`}</th>
+              </tr>
+              <tr>
+                <th>Date</th>
+                <th>Batterie</th>
+                <th>Signal</th>
+                <th>Température</th>
+              </tr>
+            </thead>
+            <tbody>
+              {historyLoading ? (
+                <tr>
+                  <td colSpan={4} className="admin-table-empty">Chargement de l'historique...</td>
+                </tr>
+              ) : slaveHistory.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="admin-table-empty">Aucun historique disponible pour ce slave.</td>
+                </tr>
+              ) : (
+                slaveHistory.map((entry) => (
+                  <tr key={entry.id}>
+                    <td data-label="Date">{entry.recordedAt ? new Date(entry.recordedAt).toLocaleString("fr-FR") : "-"}</td>
+                    <td data-label="Batterie">{entry.batteryLevel ?? "-"}%</td>
+                    <td data-label="Signal">{entry.signalStrength ?? "-"}</td>
+                    <td data-label="Température">{entry.temperature ?? "-"} °C</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+          {historyError && <p className="modal-error">{historyError}</p>}
         </div>
       )}
     </section>
