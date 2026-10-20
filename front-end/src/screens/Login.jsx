@@ -1,8 +1,9 @@
 import { useState, useContext, useEffect } from "react";
 import './login.css'
+import './auth-extra.css'
 import axiosInstance from "../api/axios";
 import AuthContext from "../context/AuthProvider";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { APP_NAME } from "../config/config";
 
 const Login = () => {
@@ -103,8 +104,17 @@ const Login = () => {
             />
           </div>
 
+          <div className="login-links">
+            <Link to="/forgot-password" className="login-link">Mot de passe oublié ?</Link>
+          </div>
+
           <button type="submit" className="login-button">Se connecter</button>
         </form>
+
+        <p className="login-footer">
+          Pas encore de compte ?{" "}
+          <Link to="/register" className="login-link">Créer un compte</Link>
+        </p>
       </div>
     </div>
   );

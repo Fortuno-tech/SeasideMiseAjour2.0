@@ -1,0 +1,42 @@
+/* À utiliser avec login.css : classes supplémentaires pour Register / ForgotPassword / ResetPassword */
+.login-success {
+  background: #e8f6ee;
+  color: #146c3a;
+  border: 1px solid #b7e2c6;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.login-hint {
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin-top: 4px;
+}
+
+.login-links {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -4px;
+}
+
+.login-link {
+  color: inherit;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.login-link:hover { opacity: 0.8; }
+
+.login-footer {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.login-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

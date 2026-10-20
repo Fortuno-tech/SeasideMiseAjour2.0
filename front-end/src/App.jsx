@@ -1,7 +1,11 @@
+/*
 import './App.css'
 import {BrowserRouter, Routes, Route} from 'react-router-dom'
 import Dashboard from './screens/Dashboard'
 import Login from './screens/Login'
+import Register from './screens/Register'
+import ForgotPassword from './screens/ForgotPassword'
+import ResetPassword from './screens/ResetPassword'
 import Profile from './screens/Profile'
 import ProtectedRoutes from './utils/ProtectedRoutes'
 import NotFoundPage from './screens/NotFoundPage'
@@ -15,7 +19,54 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route element={<Login/>} path='/login'/>
+          <Route element={<Register/>} path='/register'/>
+          <Route element={<ForgotPassword/>} path='/forgot-password'/>
+          <Route element={<ResetPassword/>} path='/reset-password'/>
           <Route element={<ProtectedRoutes/>}>
+            <Route element={<Dashboard/>} path='/'/>
+            <Route element={<Dashboard/>} path='/dashboard'/>
+            <Route element={<Profile/>} path='/profile'/>
+            <Route element={<EventDetails/>} path='/event/:eventId'/>
+            <Route element={<Admin/>} path='/admin' />
+          </Route>
+          <Route element={<NotFoundPage/>} path='*'/>
+        </Routes>
+      </BrowserRouter>
+    </>
+  )
+}
+
+export default App
+*/
+import './App.css'
+import {BrowserRouter, Routes, Route, Outlet} from 'react-router-dom'
+import Dashboard from './screens/Dashboard'
+import Login from './screens/Login'
+import Register from './screens/Register'
+import ForgotPassword from './screens/ForgotPassword'
+import ResetPassword from './screens/ResetPassword'
+import Profile from './screens/Profile'
+import ProtectedRoutes from './utils/ProtectedRoutes'
+import NotFoundPage from './screens/NotFoundPage'
+import EventDetails from './screens/EventDetails'
+import Admin from './screens/Admin'
+import Index from './screens/Index'
+
+// Mode dev uniquement : VITE_BYPASS_AUTH=true dans .env.local désactive la protection des routes
+const BYPASS_AUTH = import.meta.env.VITE_BYPASS_AUTH === 'true'
+
+function App() {
+
+  return (
+    <>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<Index/>} path='/index'/>
+          <Route element={<Login/>} path='/login'/>
+          <Route element={<Register/>} path='/register'/>
+          <Route element={<ForgotPassword/>} path='/forgot-password'/>
+          <Route element={<ResetPassword/>} path='/reset-password'/>
+          <Route element={BYPASS_AUTH ? <Outlet/> : <ProtectedRoutes/>}>
             <Route element={<Dashboard/>} path='/'/>
             <Route element={<Dashboard/>} path='/dashboard'/>
             <Route element={<Profile/>} path='/profile'/>
